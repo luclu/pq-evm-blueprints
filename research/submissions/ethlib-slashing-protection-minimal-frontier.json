@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EIP-3076 slashing-protection chain geometry, minimal-DB semilattice algebra, error regions, and zero-liveness-loss frontier over EthLib",
+  "claim": "Over pinned ethereum/EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c (EthLib.Consensus.SlashingProtection), theorem SlashingProtectionFrontier.result (0 self-defs, 30,453 B canonical statement, axioms [Classical.choice, Quot.sound, propext]) establishes four coupled exact EIP-3076 frontiers: (1) Casper FFG surround-free chain geometry, extremal co-attainment, phantom-record dichotomy, and sharp target-window cardinality bound: a list of SignedAttestationRecord entries is pairwise surround-free iff it is a Pareto chain in Epoch x Epoch; every nonempty surround-free history co-attains both (maxSource, maxTarget) and (minSource, minTarget) at real entries; conversely, any minimal entry <sMax, tMax, none> in ic.toMinimal.attestationsOf pk not realized in ic.attestationsOf pk witnesses a concrete surround-vote slashable pair (realized constructively for every s2 < s1, t1 < t2); and every pairwise non-slashable history with distinct known signing roots has Nodup targetEpoch, weakly monotone sourceEpoch in targetEpoch, and length <= w + 1 over any target window [t0, t0 + w] (attained constructively for all t0 + w < 2^64). (2) Exact join-semilattice algebra, observational congruence, and key-isolation commutation: syntactic equality ic1.toMinimal = ic2.toMinimal holds iff ic1 and ic2 agree on genesisValidatorsRoot, namesKey, and per-key max slot/sourceEpoch/targetEpoch; toMinimal is idempotent; importFile is associative, idempotent up to toMinimal, absorbs toMinimal on both sides, and commutes on equal roots; importChecked forms an exact partial commutative idempotent associative semilattice failing with wrongChain iff roots differ; and entriesOf commutes strictly with toMinimal and importFile while preserving per-key checkBlock and checkAttestation. (3) Complete minimal-DB error-precedence regions, UInt64.max lockout, above-frontier equivalence, and exact zero-liveness-loss iff: toMinimal.checkBlock partitions (slot, root) into 3 exact regions (ok / slashableBlock / blockSlotTooLow); toMinimal.checkAttestation partitions (source, target, root) into 4 exact regions (ok / slashableAttestation / sourceEpochTooLow / targetEpochTooLow); 2^64 - 1 saturation locks out toMinimal while complete DBs still allow exact repeats; above the frontier (s > mSlot or t > tMax) complete and minimal DBs agree unconditionally on all histories; and complete-vs-minimal equivalence holds on all inputs iff the history is empty or every slot/target in [min, max] is root-blocked (unconditionally for blocks and for all surround-free attestations). (4) Parametric self-surround gap-sealing paradox: for all s1 < 2^64 - 1 and t2 + 1 < t1, [<s1, t1, none>, <s1 + 1, t2, none>] has an arbitrarily wide unoccupied target gap (t2, t1) yet suffers zero liveness loss under toMinimal, proving surround-freeness is strictly necessary.",
+  "novelty": "Audited merged submissions and open PRs on MuncleUscles/pq-evm-blueprints on 2026-12-17. Upstream EthLib.Consensus.Proofs.SlashingProtection proves basic import safety (messages accepted after import satisfy starting-file conditions) and JSON round-trip; merged eip3076-slashing-protection-gate-exact-law characterizes single-step remote-signing checkBlock/checkAttestation gating; merged xmss-leaf-one-root-slashing-protection links XMSS leaf uniqueness to slashing protection; zero open PRs target EthLib.Consensus.SlashingProtection. No prior merged or open artifact proves (a) the Pareto-chain characterization, extremal co-attainment, phantom-record iff surround-vote dichotomy, or sharp w + 1 target-window cardinality frontier, (b) exact syntactic observational congruence, join-semilattice identities for toMinimal/importFile/importChecked, or entriesOf key-isolation commutation, (c) the complete 3-region block and 4-region attestation error-precedence partition of toMinimal and UInt64.max lockout vs complete-DB repeat survival, (d) universal above-frontier equivalence and exact complete-vs-minimal zero-liveness-loss iff characterizations for blocks and surround-free attestations, or (e) the parametric self-surround gap-sealing family demonstrating sharpness of surround-freeness.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/SlashingProtection.lean",
+      "relationship": "Defines Interchange, toMinimal, importFile, importChecked, entriesOf, checkBlock, checkAttestation, and SlashingProtectionError at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Proofs/SlashingProtection.lean",
+      "relationship": "Upstream EthLib proofs establishing JSON round-trip and basic post-import safety; does not prove surround-free chain geometry, syntactic semilattice algebra, minimal-DB error-precedence partitions, or complete-vs-minimal zero-liveness-loss characterizations."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/46976b2a9bf99f727fb87dc8c809e3a3cdc6b445/EIPS/eip-3076.md",
+      "relationship": "Normative EIP-3076 specification for validator slashing protection interchange format and minimal database strategy."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/eip3076-slashing-protection-gate-exact-law.json",
+      "relationship": "Merged prior artifact characterizing single-step checkBlock/checkAttestation remote-signing gating; does not analyze toMinimal/importFile/importChecked algebra, minimal-DB error-precedence regions, or complete-vs-minimal liveness loss."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/xmss-leaf-one-root-slashing-protection.json",
+      "relationship": "Merged prior artifact linking XMSS leaf single-root signing to slashing protection; orthogonal to EIP-3076 minimal-database algebra and complete-vs-minimal liveness frontiers."
+    }
+  ],
+  "research_direction": "EthLib EIP-3076 slashing-protection chain geometry, minimal-DB semilattice algebra, error regions, and liveness frontier.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/SlashingProtection.lean",
+        "title": "EthLib Consensus.SlashingProtection at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the EIP-3076 interchange data model, checking conditions, and minimal compaction analyzed here.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EIPs/blob/46976b2a9bf99f727fb87dc8c809e3a3cdc6b445/EIPS/eip-3076.md",
+        "title": "EIP-3076: Slashing Protection Interchange Format",
+        "authors": [
+          "Michael Sproul",
+          "EIP-3076 contributors"
+        ],
+        "relationship": "Normative specification for the five slashing protection conditions and minimal database strategy.",
+        "priority_evidence": "Normative EIP-3076 citation referenced directly in EthLib/Consensus/SlashingProtection.lean."
+      }
+    ],
+    "discovery_basis": "Analyzed Casper FFG surround-free order structure, Std.TreeMap canonical limits compaction, minimal-database error-precedence regions, UInt64.max saturation, and exact gap/repeat liveness loss between complete and minimal databases in EthLib@7e6e4b91."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-slashing-protection-minimal-frontier.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-slashing-protection-minimal-frontier.json --lean on Policy v7. Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (1.24s, 0 self-defs, ethlibLint: true, 30,453 B canonical statement, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (37 EthLib target decls, 0/4 parts fallen), and all 6 independent kernel checkers (leanchecker 7.01s, leanchecker-paranoid 8.34s, lean4lean 9.78s, nanoda_bin 2.17s, con-leche --jobs=2 6.89s, con-ron --jobs=2 8.66s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Formulated and formally proved the exact EIP-3076 surround-free Pareto-chain geometry, extremal co-attainment, phantom-record iff surround-vote dichotomy, sharp w + 1 target-window cardinality bound, exact syntactic observational congruence and join-semilattice algebra for toMinimal/importFile/importChecked/entriesOf, complete 3-region block and 4-region attestation error-precedence partitions of toMinimal, UInt64.max saturation lockout vs complete-DB repeat survival, universal above-frontier equivalence, exact complete-vs-minimal zero-liveness-loss iff characterizations, and parametric self-surround gap-sealing family over pinned EthLib@7e6e4b91."
+  },
+  "limitations": "Characterizes exact behavior of EthLib.Consensus.SlashingProtection (Interchange, toMinimal, importFile, importChecked, entriesOf, checkBlock, checkAttestation) at pinned EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c; does not model external key-management transport, disk persistence atomicity, or JSON parsing errors (covered in upstream EthLib.Consensus.Proofs.SlashingProtection)."
+}
