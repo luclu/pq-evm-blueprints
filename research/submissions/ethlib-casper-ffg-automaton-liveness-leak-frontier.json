@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact Casper FFG automaton invariants, non-finalizing justification ceilings, leak paradox, and single-miss dichotomy over EthLib",
+  "claim": "Over pinned ethereum/EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c (EthLib.Consensus.Transition.{EpochJustification,EpochRewards}), theorem CasperFfgAutomatonFrontier.result (0 self-defs, 22,318 B canonical statement, axioms [Classical.choice, Quot.sound, propext]) establishes five coupled multi-epoch Casper FFG frontiers for weighJustificationAndFinalization, getFinalityDelay, and isInInactivityLeak across all forks including Fork.pq: (1) Exact integer supermajority ceiling ceil(2*total/3) = (2*total + 2)/3 (sharp at -1, equality iff 3 | total and target = 2*(total/3)); universal inductive preservation of the 8-clause FFG state invariant across every preset and fork; exact Gasper 4-rule maximum-epoch finalization law f' = max(f, rP3, rP2, rC2, rC1); and the universal 3-consecutive-justified-epochs finalization theorem (bits 0..2 true forces f' = c in [e - 2, e - 1]; bits 1..3 true forces f' in {c, p} in [e - 3, e - 1]). (2) Exact multi-epoch non-finalizing distinct-justified-epoch ceilings across all three voting regimes from genesis or any invariant state with f0 + 3 < e0: W <= (2*N + 4)/3 in general, W <= (2*N + 2)/3 when only previous-target supermajorities occur (late-only), and W <= (N + 1)/2 when only current-target supermajorities occur (immediate-only), proved via three explicit Lyapunov potentials. (3) Exact constructive sharpness of all three ceilings (N + 1)/2, (2*N + 2)/3, and (2*N + 4)/3 for every N >= 1 over actual mainnet weighJustificationAndFinalization executions across every fork including Fork.pq. (4) Worst-case liveness latency (2 consecutive immediate supermajorities force f_2 = e0; 3 consecutive late-only supermajorities force e0 - 1 <= f_3) contrasted with the 100%-supermajority permanent non-finalization and unbounded inactivity-leak paradox on mainnet (all forks including Fork.pq): alternating late/immediate supermajorities attain >= 2/3 stake in every epoch k < N forever while keeping finalizedCheckpoint.epoch = 0, getFinalityDelay = ok (k + 1), and isInInactivityLeak = ok true for all k >= 4. (5) Mainnet (MIN_EPOCHS_TO_INACTIVITY_PENALTY = 4, all forks including Fork.pq) single-miss and triple-miss inactivity-leak 5-of-16 dichotomy: from late-only steady state (delay 2), 1 missed epoch forces delay = 4 (no leak) at e + 2 regardless of votes, followed at e + 3 by isInInactivityLeak = ok false <-> c3 and (c2 or (p2 and p3)) (exactly 5 of 16 voting patterns avoid leak; pure late-only recovery unconditionally triggers a 1-epoch leak at e + 3 with delay = 5 and clears to delay = 2 at e + 4), whereas immediate steady state (delay 0) absorbs 2 misses without leak, satisfies the identical 5-of-16 dichotomy at e + 5 after 3 misses, and suffers unavoidable leak (delay = 5) after 4 misses.",
+  "novelty": "Audited merged submissions and open PRs on MuncleUscles/pq-evm-blueprints on 2026-12-17. Merged justification-finalization-weighing-defect characterizes single-step overflow taxonomy, after-state, unguarded regression without reachability invariants, and single-step replay of weighJustificationAndFinalization; merged gasper-slack-finality-across-pq-upgrade proves Gasper slack safety across Fork.pq; merged ffg-rotation-two-budgets characterizes 1/3 slashable stake under committee rotation; merged beacon-inactivity-score-excursions characterizes validator inactivity-score trajectories given a leak sequence. No prior merged or open artifact proves (a) the 8-clause inductive FFG invariant, Gasper 4-rule maximum-epoch optimality, and universal 3-consecutive-justified-epochs finalization law, (b) the exact multi-epoch non-finalizing distinct-justified-epoch ceilings (2*N + 4)/3, (2*N + 2)/3, and (N + 1)/2 via Lyapunov potentials, (c) constructive sharpness of all three ceilings for every N >= 1 over mainnet EthLib executions across all forks including Fork.pq, (d) worst-case 2-epoch/3-epoch liveness latency alongside the 100%-supermajority permanent non-finalization and unbounded inactivity-leak paradox, or (e) the exact mainnet 5-of-16 single-miss (late steady state) vs triple-miss (immediate steady state) inactivity-leak dichotomy.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochJustification.lean",
+      "relationship": "Defines weighJustificationAndFinalization and JUSTIFICATION_BITS_LENGTH at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochRewards.lean",
+      "relationship": "Defines getFinalityDelay and isInInactivityLeak at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/justification-finalization-weighing-defect.json",
+      "relationship": "Merged prior artifact characterizing single-step overflow taxonomy, unguarded regression, and single-step replay of weighJustificationAndFinalization; does not prove multi-epoch inductive invariants, 4-rule optimality, non-finalizing justification ceilings, liveness/withholding paradoxes, or inactivity-leak dichotomies."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/beacon-inactivity-score-excursions.json",
+      "relationship": "Merged prior artifact characterizing validator inactivity-score excursions given a history of leak indicators; does not analyze which vote sequences over weighJustificationAndFinalization trigger or clear isInInactivityLeak."
+    }
+  ],
+  "research_direction": "EthLib Casper FFG multi-epoch automaton invariants, non-finalizing ceilings, liveness vs permanent leak, and inactivity-leak recovery.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochJustification.lean",
+        "title": "EthLib Consensus.Transition.EpochJustification at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines weighJustificationAndFinalization analyzed here.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochRewards.lean",
+        "title": "EthLib Consensus.Transition.EpochRewards at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines getFinalityDelay and isInInactivityLeak analyzed here.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      }
+    ],
+    "discovery_basis": "Analyzed multi-epoch trajectories of the 4-bit justification shift register, Gasper 4-rule finalization transitions, Lyapunov bounds on non-finalizing justifications, alternating-supermajority withholding, and mainnet inactivity-leak thresholds in EthLib@7e6e4b91."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-casper-ffg-automaton-liveness-leak-frontier.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-casper-ffg-automaton-liveness-leak-frontier.json --lean on Policy v7. Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (9.71s, 0 self-defs, ethlibLint: true, 22,318 B canonical statement, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (20 EthLib target decls, 0/2 parts fallen), and all 6 independent kernel checkers (leanchecker 8.40s, leanchecker-paranoid 9.71s, lean4lean 12.94s, nanoda_bin 2.69s, con-leche --jobs=2 11.27s, con-ron --jobs=2 14.54s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Formulated and formally proved the exact Casper FFG automaton inductive invariant, 4-rule maximum-epoch finalization optimality, 3-consecutive-justified-epochs finalization theorem, exact non-finalizing distinct-justified-epoch ceilings (2*N + 4)/3, (2*N + 2)/3, and (N + 1)/2 with constructive mainnet sharpness for all N >= 1 and all forks including Fork.pq, 2-epoch/3-epoch liveness latency vs the 100%-supermajority permanent non-finalization and unbounded inactivity-leak paradox, and the exact mainnet 5-of-16 single-miss vs triple-miss inactivity-leak dichotomy over pinned EthLib@7e6e4b91."
+  },
+  "limitations": "Characterizes exact multi-epoch trajectories of EthLib.Consensus.Transition.EpochJustification.weighJustificationAndFinalization and EthLib.Consensus.Transition.EpochRewards.{getFinalityDelay,isInInactivityLeak} at pinned EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c; does not model LMD-GHOST fork choice, network propagation delays, or proposer boosting."
+}
