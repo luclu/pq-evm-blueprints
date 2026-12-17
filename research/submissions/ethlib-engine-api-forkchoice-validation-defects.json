@@ -1,0 +1,82 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "counterexample",
+  "title": "EthLib Engine API defects: forkchoiceUpdated finality/safe ordering, EIP-3675 TTD=0 genesis, EIP-7685 payloadBlock requests, and EIP-7928 BAL check",
+  "claim": "Over pinned Wave 2 ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96 (EthLib.Engine.{ForkchoiceUpdated,Node,PreparePayload,ExecutionEngine,NewPayload} and EthLib.Execution.Proofs.Blocks.BlockAccessList), theorem EngineApiDefects.result (0 self-defs, baselineOnlyStatement: true, 19,835 B canonical statement, 32,299 B bundle <= 32,768 B, ethlibLint: true, axioms [Classical.choice, Quot.sound, propext]) formally establishes four unfixed Engine API specification mismatches at top-level entrypoints: (1) forkchoiceUpdated and Node.forkchoiceUpdatedOnValidatedHead omit the Engine API safe >= finalized ordering check and finality monotonicity/ancestry invariant: for every ChainConfig, TransitionConfiguration, version, and EIP-8070 custody option, there exist concrete valid nodes and non-zero hashes h0 -> h1 -> h2 and competing fork h0 -> hC1 where (a) forkchoiceUpdated and Node.forkchoiceUpdatedOnValidatedHead return VALID and adopt ForkchoiceState ⟨h2, h0, h1⟩ even though h0 is strictly behind finalized h1 (onChainOf h1 h0 = true ∧ onChainOf h0 h1 = false), (b) from finalized = some h1, Node.forkchoiceUpdatedOnValidatedHead accepts ⟨h2, h1, h0⟩ and rolls finalized back to some h0, and (c) from finalized = some h1, Node.forkchoiceUpdatedOnValidatedHead accepts ⟨hC1, hC1, hC1⟩ on an incompatible branch (onChainOf hC1 h1 = false ∧ onChainOf h1 hC1 = false) and replaces finalized with some hC1. (2) EIP-3675 TERMINAL_TOTAL_DIFFICULTY = 0 PoW genesis contradiction: for every terminal block hash/number, isTerminalPowBlock ⟨0, bh, bn⟩ td ptd = false unconditionally, and for every ChainConfig, version, custody, and genesis hash hGen, forkchoiceUpdatedCall returns INVALID (latestValidHash = ZERO_HASH) on a valid PoW genesis tree, contradicting PreparePayload.getPowBlockAtTerminalTotalDifficulty which returns .ok (some g) for the same TTD = 0 genesis block. (3) ExecutionEngine.payloadBlock omits EIP-7685 validRequests validation: for every non-empty list reqs of malformed short requests (r.size <= 1), validRequests reqs = false and newPayloadWithoutState config 4 rejects with invalidParams, yet payloadBlock produces the exact same result as on empty requests []. (4) engine_newPayloadV5 / ExecutionPayload.blockAccessListHashOf skips EIP-7928 structural BlockAccessList.check: for every Address a and gasLimit, BlockAccessList.check rejects duplicate-account [ac, ac] (.accountsNotAscending a) and oversized [ac] (.tooManyItems 1 0 when gasLimit < ITEM_COST), yet [ac, ac] RLP-encodes to bytes accepted by blockAccessListHashOf, and newPayloadWithoutState config 5 returns .ok (⟨.syncing, none⟩, none) for any RLP-encoded BAL passing toBlock.",
+  "novelty": "Audited merged records and open PRs on MuncleUscles/pq-evm-blueprints and upstream ethereum/EthLib through Wave 2 pin 102cfcdc on 2026-12-17. Open PRs #3551 (checkAttributes error precedence), #3605 (passesTerminalCheck interval characterization), and #3622 (newPayload ACCEPTED status) do not prove any of these four top-level defects or cross-function contradictions (forkchoiceUpdated/Node.forkchoiceUpdatedOnValidatedHead finality/safe ordering violations, forkchoiceUpdatedCall vs PreparePayload.getPowBlockAtTerminalTotalDifficulty TTD=0 genesis contradiction, ExecutionEngine.payloadBlock vs newPayloadWithoutState V4 validRequests omission, and engine_newPayloadV5 skipping BlockAccessList.check). All four defects remain unfixed in upstream ethereum/EthLib@102cfcdc and are proved in existential/parametric form with zero self-definitions, baseline-only statement, and full concrete witnesses visible inside the 32,299 B bundle.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/ForkchoiceUpdated.lean",
+      "relationship": "Defines forkchoiceUpdated, forkchoiceUpdatedCall, and belowFinalized at pinned Wave 2 commit 102cfcdc."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/Node.lean",
+      "relationship": "Defines Node, KnownBlock, applyForkchoice, and forkchoiceUpdatedOnValidatedHead at pinned Wave 2 commit 102cfcdc."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/PreparePayload.lean",
+      "relationship": "Defines getPowBlockAtTerminalTotalDifficulty, which accepts PoW genesis at TTD = 0, contradicting isTerminalPowBlock / forkchoiceUpdatedCall."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/ExecutionEngine.lean",
+      "relationship": "Defines payloadBlock, which omits EIP-7685 validRequests validation enforced by NewPayload.newPayloadWithoutState."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/NewPayload.lean",
+      "relationship": "Defines newPayloadWithoutState V4 (checking validRequests) and V5 (omitting EIP-7928 BlockAccessList.check)."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-3675",
+      "relationship": "Normative EIP-3675 specification for terminal PoW block validity and transition block conditions (including TTD = 0 genesis)."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-7685",
+      "relationship": "Normative EIP-7685 specification for execution layer requests and requestsHash commitment (paired with Engine API V4 validRequests)."
+    },
+    {
+      "reference": "https://eips.ethereum.org/EIPS/eip-7928",
+      "relationship": "Normative EIP-7928 specification for block-level access list ordering, uniqueness, and item-count limits (paired with Engine API V5)."
+    }
+  ],
+  "research_direction": "EthLib Engine API spec-mismatch audit across forkchoiceUpdated, Node state transitions, EIP-3675 TTD=0 genesis, EIP-7685 requests, and EIP-7928 BALs.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Engine/ForkchoiceUpdated.lean",
+        "title": "EthLib Engine API modules at pinned Wave 2 commit 102cfcdc",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the Engine API entrypoints audited and proved to diverge from normative Ethereum specifications.",
+        "priority_evidence": "Pinned Wave 2 EthLib revision 102cfcdca98a8fd0979a0ca5d354147007f1ec96 named in the track policy."
+      },
+      {
+        "reference": "https://eips.ethereum.org/EIPS/eip-3675",
+        "title": "EIP-3675, EIP-7685, EIP-7928, and Ethereum Engine API specifications",
+        "authors": [
+          "Ethereum EIP and Engine API authors"
+        ],
+        "relationship": "Normative specifications violated by the four EthLib.Engine behaviors proved in EngineApiDefects.result.",
+        "priority_evidence": "Normative EIP and Engine API citations referenced directly in EthLib/Engine/*.lean."
+      }
+    ],
+    "discovery_basis": "Systematic audit of EthLib/Engine/*.lean at Wave 2 pin EthLib@102cfcdc against normative EIP-3675, EIP-7685, EIP-7928, and Ethereum Engine API V1-V5 specifications, cross-checked for internal contradictions across ForkchoiceUpdated, Node, PreparePayload, NewPayload, ExecutionEngine, and BlockAccessList."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-engine-api-forkchoice-validation-defects.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-engine-api-forkchoice-validation-defects.json --lean on Wave 2 Policy v7 (EthLib@102cfcdc). Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (1.33s, 0 self-defs, baselineOnlyStatement: true, ethlibLint: true, 19,835 B canonical statement, 32,299 B bundle, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (81 EthLib target decls, 0/5 parts fallen), and all 6 independent kernel checkers (leanchecker 14.08s, leanchecker-paranoid 16.74s, lean4lean 20.40s, nanoda_bin 4.64s, con-leche --jobs=2 16.20s, con-ron --jobs=2 20.12s; total 187.21s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Identified and formally proved four unfixed Engine API specification mismatches in pinned Wave 2 EthLib@102cfcdc: (1) forkchoiceUpdated and Node.forkchoiceUpdatedOnValidatedHead accepting safe-behind-finalized states, finality rollbacks, and competing-branch reorgs off a finalized PoS block; (2) EIP-3675 TTD=0 PoW genesis unconditional rejection contradicting PreparePayload.getPowBlockAtTerminalTotalDifficulty; (3) ExecutionEngine.payloadBlock omitting EIP-7685 validRequests validation, contradicting NewPayload.newPayloadWithoutState; and (4) engine_newPayloadV5 / blockAccessListHashOf skipping EIP-7928 structural BlockAccessList.check on duplicate-address and oversized BALs."
+  },
+  "limitations": "Proves the four Engine API specification mismatches at pinned Wave 2 EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96 over forkchoiceUpdated, forkchoiceUpdatedCall, Node.forkchoiceUpdatedOnValidatedHead, isTerminalPowBlock, getPowBlockAtTerminalTotalDifficulty, payloadBlock, newPayloadWithoutState, and BlockAccessList.check. For 6-kernel compatibility, proofs use Node.forkchoiceUpdatedOnValidatedHead and payloadBlock rather than newPayloadOnChain/Node.forkchoiceUpdatedStep directly because EthLib.Execution.Blocks.stateTransition transitively pulls EthLib.Cryptography.Secp256k1.Montgomery.scanProductDiff_spec into con-leche."
+}
