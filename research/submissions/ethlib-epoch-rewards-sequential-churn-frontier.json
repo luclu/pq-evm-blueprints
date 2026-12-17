@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact Altair..PQ epoch-rewards sequential saturation gap, leak burn conservation, and quadratic churn frontier over EthLib",
+  "claim": "For pinned ethereum/EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c (EthLib.Consensus.Transition.EpochRewards), theorem EpochRewardsFrontier.frontier (0 self-defs, 32,034 B canonical statement, axioms [Classical.choice, Quot.sound, propext]) establishes four coupled results over EthLib.Consensus.processRewardsAndPenalties across all .altair <= fork (including Fork.pq): (1) Structural delta orthogonality and closed-form sequential-vs-batched gap: opening getFlagIndexDeltas and getInactivityPenaltyDeltas yields p2 = 0, r3 = 0, r0 = 0 v p0 = 0, r1 = 0 v p1 = 0, and r1 = 0 v p3 = 0, collapsing the 4-pass saturating fold to the exact two-term identity b' = batch + min((p0 + p1) - (b + r0), (r1 + r2) - p3) with exact strict-divergence iff batch < b' <-> b + r0 < p0 + p1 /\\ p3 < r1 + r2; furthermore, under isInInactivityLeak state = .ok true, all three flag reward arrays vanish identically (r0 = r1 = r2 = 0), collapsing the transition to pure batched burn b' = b - (p0 + p1 + p3) with exact preservation iff b' = b <-> b = 0 v p0 + p1 + p3 = 0 and exact global burn conservation sum(after) + sum_i min(b_i, p0_i + p1_i + p3_i) = sum(state) (<= sum(state)). (2) No-attrition per-validator and global 54/64 issuance ceiling: whenever every previous-epoch active unslashed validator remains active in the current epoch, participatingBalance <= totalActiveBalance holds unconditionally (without RegistryWithinLimit), giving per-validator reward cap r_i <= base_i * w_f / 64 and aggregate issuance ceiling sum(after) <= sum(state) + (total / I) * perIncrement * 54 / 64. (3) Executable Preset.mainnet Fork.pq saturation-subsidy witness: an explicit 1-validator Fork.pq state with balance 0 and participation flags = 6 (missed Source, hit Target+Head) where getFlagIndexDeltas/getInactivityPenaltyDeltas produce (#[0], #[442729]), (#[822212], #[0]), (#[442729], #[0]), (#[0], #[0]) and processRewardsAndPenalties Config.mainnet yields after.balances.data = #[1264941] vs batched 822,212 Gwei (an exact 442,729 Gwei phantom sequential saturation subsidy). (4) Parametric Fork.pq quadratic churn amplification family (sharpness of no-attrition): for every 1 <= k <= 1024, an executable (k + 1)-validator Preset.mainnet Fork.pq state (1 active validator at epoch 1 and k validators exiting at epoch 1 after attesting all 3 flags in epoch 0) has totalActiveBalance = 1 ETH, perIncrement = 2,023,907 Gwei, initial balance sum 0, and exact post-transition sum1 = (k + 1) * (2 * (2023907 * 14 * (k + 1) / 64) + 2023907 * 26 * (k + 1) / 64), strictly exceeding the 54/64 ceiling 2,023,907 * 54 / 64 and satisfying the tight quadratic sandwich 54 * 2023907 * (k + 1)^2 <= 64 * sum1 + 189 * (k + 1) and 64 * sum1 <= 54 * 2023907 * (k + 1)^2.",
+  "novelty": "Audited merged submissions and open PRs on MuncleUscles/pq-evm-blueprints on 2026-12-17. Merged rewards-penalties-saturation-defect treats the four Altair delta arrays as arbitrary opaque sequences and proves sharpness only on a synthetic 2-step list [(0, m), (m, 0)], without opening getFlagIndexDeltas or getInactivityPenaltyDeltas. Merged epoch-attestation-reward-deltas-exact-classification covers pre-Altair attestation/inclusion deltas only. Open PR #1870 studies single-pass applyAllDeltas accounting; open PR #1535 classifies reward components without sequential saturation-gap collapse, inactivity-leak burn conservation, or churn ceiling violation. No prior artifact proves (a) the Altair..PQ structural delta orthogonality collapsing sequential saturation to min((p0 + p1) - (b + r0), (r1 + r2) - p3) with exact strict-divergence iff, (b) inactivity-leak zero-issuance collapse and exact global burn conservation, (c) the unconditional no-attrition 54/64 aggregate issuance ceiling without RegistryWithinLimit, or (d) executable Preset.mainnet Fork.pq BeaconState witnesses for both the 442,729 Gwei phantom sequential saturation subsidy and the parametric k in [1, 1024] quadratic (k + 1)^2 churn amplification family breaking the 54/64 ceiling.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochRewards.lean",
+      "relationship": "Defines processRewardsAndPenalties, getFlagIndexDeltas, getInactivityPenaltyDeltas, getBaseReward, getBaseRewardPerIncrement, and applyAllDeltas at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/rewards-penalties-saturation-defect.json",
+      "relationship": "Merged prior artifact proving abstract prefix-drawdown defect accounting over opaque delta arrays with synthetic list sharpness; does not open getFlagIndexDeltas/getInactivityPenaltyDeltas, prove structural orthogonality or closed-form min-gap collapse, analyze inactivity-leak burn conservation, prove the no-attrition 54/64 issuance ceiling, or construct executable Fork.pq saturation-subsidy or quadratic churn witnesses."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/epoch-attestation-reward-deltas-exact-classification.json",
+      "relationship": "Merged prior artifact classifying pre-Altair getAttestationComponentDeltas and getInclusionDelayDeltas; disjoint from Altair..PQ participation-flag and inactivity-penalty epoch rewards."
+    }
+  ],
+  "research_direction": "EthLib consensus-layer Altair..PQ epoch-rewards sequential saturation, inactivity-leak burn conservation, and churn-driven issuance amplification.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Consensus/Transition/EpochRewards.lean",
+        "title": "EthLib Consensus.Transition.EpochRewards at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the Altair..PQ epoch rewards and penalties transition analyzed here.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      }
+    ],
+    "discovery_basis": "Analyzed the interaction between getFlagIndexDeltas, getInactivityPenaltyDeltas, sequential saturating applyAllDeltas passes, and the previousEpoch-vs-currentEpoch active-set mismatch in EthLib@7e6e4b91 processRewardsAndPenalties."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-epoch-rewards-sequential-churn-frontier.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-epoch-rewards-sequential-churn-frontier.json --lean on Policy v7. Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (4.46s, 0 self-defs, 32,034 B canonical statement, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (38 EthLib target decls, 0/4 conjuncts fallen), and all 6 independent kernel checkers (leanchecker 3.98s, leanchecker-paranoid 4.70s, lean4lean 5.66s, nanoda_bin 1.35s, con-leche --jobs=2 7.42s, con-ron --jobs=2 10.33s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Formulated and formally proved the Altair..PQ structural delta orthogonality, exact sequential-vs-batched gap and strict-divergence iff, inactivity-leak burn conservation, unconditional no-attrition 54/64 issuance ceiling, executable Fork.pq 442,729 Gwei saturation-subsidy witness, and parametric k in [1, 1024] Fork.pq quadratic churn amplification family over EthLib.Consensus.processRewardsAndPenalties."
+  },
+  "limitations": "Characterizes Altair..PQ (.altair <= fork) processRewardsAndPenalties at pinned EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c; does not model pre-Altair inclusion-delay rewards or multi-epoch churn queue dynamics."
+}
