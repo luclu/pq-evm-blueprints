@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Exact EIP-1559 oscillation ratchet, commutator, two-block burn optimum, and odd-limit T=7 phase transition over EthLib",
+  "claim": "Over pinned ethereum/EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c (EthLib.Execution.Fees.{BaseFee,GasLimit}), theorem Eip1559OscillationRatchet.result (0 self-defs, 17,432 B canonical statement, axioms [Classical.choice, Quot.sound, propext]) establishes six coupled frontiers for calculateBaseFeePerGas and checkGasLimit: (1) Even-limit (L = 2*T, T >= 1) full/empty oscillation closed forms du(f) = f - (f/8 + f%8)/8 (f >= 8, +1 for f < 7, 7 at 7) and ud(f) = f - (f/8 + 7 - f%8)/8 (f >= 9, +1 for f < 8, 8 at 8); sharp 63/64 linear contraction envelopes 63*f - 49 <= 64*du(f) <= 63*f + 56 (attained at f = 15, 56) and 63*f - 56 <= 64*ud(f) <= 63*f + 63 (attained at f = 72, 63); exact fixed-point and strict-descent iff laws; and exact count of 29 fixed points in [0, 64) for both du and ud. (2) Universal commutator bound |du(f) - ud(f)| <= 1 for all f, exact mod-64 sign trichotomy for f >= 9, and attainment of both strict signs at f = 16 and f = 15. (3) Exact k-pair (2k-block) zero-net-excess geometric ratchet: 64^k * y <= 63^k * f + 56*(64^k - 63^k) (f >= 7, band [7, 56] invariant, y <= 56 whenever 63^k * f < 64^k, sharp at 56) and 64^k * z <= 63^k * f + 63*(64^k - 63^k) (f >= 8, band [8, 63] invariant, z <= 63 whenever 63^k * f < 64^k, sharp at 63). (4) Two-block total ETH burn optimization over all splits (u, 2*T - u) with u <= 2*T: empty-then-full (0, 2*T) globally minimizes burn, saving 2*T*(f/8) over steady (T, T) and (2*T, 0) (strict iff f >= 8); every T < u < 2*T strictly exceeds 2*f*T; universal upper bound burn(u) <= 2*f*T + max(f*T/32, T - 1); and exact attainment of both branches at u = T + 1 (f < 8*T) and u = 3*(T/2) (2|T, 16|f, f >= 16). (5) Odd-limit (L = 2*T + 1) phase-transition trichotomy at T = 7 (L = 15): universal reversibility du(f) = f (f >= 7) and ud(f) = if f%8 = 7 then f + 1 else f (f >= 8) at T = 7; subcritical non-decay f <= du(f), (63*T + 7)*f <= 64*T*du(f) + 56*T, and unbounded growth f + k <= repeat(du, k, f) when 56*T < (7 - T)*f for 1 <= T <= 6; supercritical contraction du(f) <= f, 64*T*du(f) <= (63*T + 7)*f + 56*T, and k-pair geometric collapse (64*T)^k*(T - 7)*y <= (63*T + 7)^k*(T - 7)*f + 56*T*((64*T)^k - (63*T + 7)^k) for T >= 8 (sharp at T = 8, f = 448); and sharp T = 64 (L = 129) threshold eliminating all fixed points above 56 (sharp against T = 63, f = 63). (6) Mainnet checkGasLimit collapse: checkGasLimit L parentL = true implies LIMIT_MINIMUM <= L and calculateBaseFeePerGas L 0 (calculateBaseFeePerGas L L f) < f for all f >= 57.",
+  "novelty": "Audited merged submissions and open PRs on MuncleUscles/pq-evm-blueprints on 2026-12-17. Merged basefee-update-exact covers single-step mirrored symmetry, 7/8..9/8 slopes, and monotone pure-up/pure-down compounding; merged eip1559-base-fee-exact-one-block-budget classifies single-block budgets and fixed points; merged ethlib-eip1559-base-fee-seven-wei-floor proves the min(b, 7) floor and empty-block (7/8)^k decay. Open PRs #2614 and #3631 study single-step wei controllability and backward fee cutoffs respectively. No prior artifact establishes (a) the exact alternating full/empty oscillation closed forms, sharp 4-sided 63/64 contraction envelopes, 29-point fixed-point counts, and 2k-block geometric collapse into [7, 56] / [8, 63], (b) the global |du - ud| <= 1 commutator bound and mod-64 sign trichotomy, (c) the two-block burn minimization at (0, 2*T) and sharp 2*f*T + max(f*T/32, T - 1) upper frontier over all (u, 2*T - u) splits, or (d) the exact odd-gas-limit T = 7 (L = 15) blow-up/reversibility/decay phase transition, the sharp T = 64 (L = 129) threshold, and universal mainnet collapse over checkGasLimit.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Fees/BaseFee.lean",
+      "relationship": "Defines calculateBaseFeePerGas, ELASTICITY_MULTIPLIER, and BASE_FEE_MAX_CHANGE_DENOMINATOR at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Fees/GasLimit.lean",
+      "relationship": "Defines LIMIT_MINIMUM and checkGasLimit at pinned commit 7e6e4b91."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/basefee-update-exact.json",
+      "relationship": "Merged prior artifact proving single-step mirrored symmetry, monotonicity, and pure-direction compounding bounds; does not analyze alternating full/empty oscillation, commutator bounds, two-block burn optimization, or the odd-limit T = 7 phase transition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/blob/research/research/submissions/ethlib-eip1559-base-fee-seven-wei-floor.json",
+      "relationship": "Merged prior artifact proving the min(b, 7) lower invariant and empty-block (7/8)^k decay; does not analyze zero-net-excess full/empty oscillation ratchets, commutators, burn splitting, or odd-limit phase transitions."
+    }
+  ],
+  "research_direction": "EthLib EIP-1559 multi-block oscillation ratchets, commutators, two-block burn optima, and odd gas-limit phase transitions.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Fees/BaseFee.lean",
+        "title": "EthLib Execution.Fees.BaseFee at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the EIP-1559 base fee update rule analyzed here.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/7e6e4b9152463e04e21d1597bcfcd17cd3ca823c/EthLib/Execution/Fees/GasLimit.lean",
+        "title": "EthLib Execution.Fees.GasLimit at pinned commit 7e6e4b91",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines LIMIT_MINIMUM and checkGasLimit establishing valid mainnet gas limits L >= 5000.",
+        "priority_evidence": "Pinned EthLib revision 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c named in the track policy."
+      }
+    ],
+    "discovery_basis": "Analyzed two-block full/empty oscillation compositions, non-commutativity, two-block gas-split burn totals, and the extra-unit odd gas-limit asymmetry in EthLib@7e6e4b91 calculateBaseFeePerGas."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-eip1559-oscillation-ratchet-frontier.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-eip1559-oscillation-ratchet-frontier.json --lean on Policy v7. Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (4.36s, 0 self-defs, ethlibLint: true, 17,432 B canonical statement, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (3 EthLib target decls, 0/6 conjuncts fallen), and all 6 independent kernel checkers (leanchecker 4.38s, leanchecker-paranoid 5.16s, lean4lean 7.37s, nanoda_bin 1.41s, con-leche --jobs=2 4.95s, con-ron --jobs=2 6.42s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Formulated and formally proved the exact EIP-1559 even-limit full/empty oscillation ratchet, global <=1 commutator bound and mod-64 trichotomy, k-pair 64^k geometric collapse, two-block burn minimization and sharp upper frontier over all gas splits, odd-limit T=7 phase-transition trichotomy and T=64 fixed-point threshold, and universal mainnet checkGasLimit collapse over pinned EthLib@7e6e4b91."
+  },
+  "limitations": "Characterizes exact multi-block dynamics, burn splitting, and odd-limit phase transitions of EthLib.Execution.Fees.BaseFee.calculateBaseFeePerGas and EthLib.Execution.Fees.GasLimit.checkGasLimit at pinned EthLib@7e6e4b9152463e04e21d1597bcfcd17cd3ca823c; does not model priority-fee auction bidding, MEV proposer tips, or EIP-4844/7918 blob fee dynamics."
+}
