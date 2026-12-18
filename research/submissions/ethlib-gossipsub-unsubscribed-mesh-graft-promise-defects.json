@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "counterexample",
+  "title": "EthLib GossipSub ScoredRouter unsubscribed mesh retention, unsubscribed GRAFT admission, and publish-duplicate IWANT promise P7 penalty defects",
+  "claim": "Over pinned Wave 2 ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96 (EthLib.Networking.Gossip.Router, EthLib.Networking.Gossip.Score, and EthLib.Networking.Gossip.Scoring), theorem EthLibGossipRouterDefects.result (0 self-defs, baselineOnlyStatement: true, 19,523 B canonical statement < 20,000 B, 28,100 B bundle <= 32,768 B, ethlibLint: true, axioms [Classical.choice, Quot.sound, propext]) proves three structural cross-function state-transition and peer-scoring defects across ScoredRouter.receiveRpc, ScoredRouter.publish, ScoredRouter.heartbeat, and ScoreState.apply under valid gossipsubParameters 12000 32, ClientChoices.Valid, ScoreParams.Valid, ScoreThresholds.Valid, PromisePick.Lawful, and Select.Lawful, universally over every message m with m.topic = t and every message-ID function msgId : Message -> MessageId. (1) Unsubscribe mesh retention and false P3 penalty: when a mesh peer q sends SubOpts { subscribe := false, topicId := t } to ScoredRouter.receiveRpc (Router.lean:197-207, 516-533), applySubscription removes t from peerTopics (topicPeers = []) but never removes q from mesh[t] and never emits a .prune t ScoreEvent. Consequently, q remains in peersOf mesh t = [q], both receiveRpc (from another peer p2 != q) and publish continue forwarding m to unsubscribed q (forward = [(q, m)]), heartbeat preserves q in mesh[t], and q's uncleared graftedAt causes P3 mesh-delivery deficit scoring to drive sc.scoreOf tLate < 0 past activation, whereas applying the missing .prune t event yields score 0. (2) Unsubscribed GRAFT admission: ScoredRouter.receiveRpc / receiveGraft (Router.lean:282-322) never checks peer subscription membership (topicPeers), admitting an unsubscribed peer q (even one sending subscribe := false and GRAFT(t) in the same RPC) directly into mesh[t] with no PRUNE rejection (control = []), after which publish forwards m to unsubscribed q and heartbeat retains q in mesh[t]. (3) Local publish + duplicate delivery IWANT promise non-fulfillment: after q advertises unseen id = msgId m via IHAVE (recording promise (q, id, deadline) with 3 <= deadline), if local ScoredRouter.publish (Scoring.lean:276-280) inserts id into seen before q answers, it leaves scoreState.promises intact. When honest peer q delivers m on time at t = 3 <= deadline, receiveMessage (Router.lean:220-248) emits .duplicate t id instead of .first, and ScoreState.apply (Scoring.lean:149-158) only clears promises on .first (line 136), never on .duplicate. At heartbeat(deadline + 1), ScoreState.breakPromises (Scoring.lean:184-187) penalizes honest q to behaviourPenalty = 1 and sc.scoreOf < 0 via P7, whereas delivering m directly without the intervening local publish clears promises = [] with behaviourPenalty = 0 and 0 < sc.scoreOf.",
+  "novelty": "Audited merged records and open PRs on MuncleUscles/pq-evm-blueprints and upstream ethereum/EthLib (including open/closed PRs and issues) through Wave 2 pin 102cfcdc on 2026-12-18. Upstream ethereum/EthLib PR #6437 addressed fanout reuse for unsubscribed peers only and left all three ScoredRouter defects proven here unfixed on both EthLib@102cfcdc and ethereum/EthLib master: (1) unsubscribed peer retention in mesh[t] with missing .prune ScoreEvent and false P3 penalty, (2) unsubscribed GRAFT admission into mesh[t] without subscription check or PRUNE, and (3) IWANT promise non-fulfillment and false P7 penalty after local ScoredRouter.publish followed by timely .duplicate delivery. No open or merged PR on pq-evm-blueprints or ethereum/EthLib covers these three defects.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Networking/Gossip/Router.lean",
+      "relationship": "Defines applySubscription (lines 197-207), receiveMessage (lines 220-248), receiveGraft (lines 282-322), receiveRpc (lines 516-555), publish (lines 671-685), and heartbeat (lines 844-875), exhibiting all three router-level defects."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Networking/Gossip/Scoring.lean",
+      "relationship": "Defines ScoreState.apply (lines 123-160, clearing promises only on .first at line 136 and not on .duplicate at lines 149-158), ScoreState.breakPromises (lines 184-187), ScoredRouter.receiveRpc (lines 254-261), ScoredRouter.publish (lines 276-280, leaving promises unchanged), and ScoredRouter.heartbeat (lines 285-292)."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Networking/Gossip/Score.lean",
+      "relationship": "Defines ScoreParams.Valid (line 97), ScoreThresholds.Valid (line 302), and peer score components P3 (mesh delivery deficit) and P7 (behaviourPenalty) triggered by Defects 1 and 3."
+    },
+    {
+      "reference": "https://github.com/libp2p/specs/blob/dbb98ec63ed3e371e56151dfea694319ab65ed87/pubsub/gossipsub/gossipsub-v1.0.md#topic-membership",
+      "relationship": "Normative libp2p GossipSub v1.0 topic membership, GRAFT/PRUNE, and subscription semantics violated by retaining unsubscribed peers in mesh[t] and admitting unsubscribed GRAFTs."
+    },
+    {
+      "reference": "https://github.com/libp2p/specs/blob/dbb98ec63ed3e371e56151dfea694319ab65ed87/pubsub/gossipsub/gossipsub-v1.1.md#spam-protection-measures",
+      "relationship": "Normative libp2p GossipSub v1.1 IWANT promise tracking and P7 behaviour penalty specification violated when timely delivery of a locally published message fails to satisfy an open IWANT promise."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6437",
+      "relationship": "Upstream PR fixing only fanout reuse for unsubscribed peers, leaving mesh unsubscribe retention, unsubscribed GRAFT admission, and publish-duplicate IWANT promise penalties unaddressed."
+    }
+  ],
+  "research_direction": "EthLib GossipSub v1.1 stateful ScoredRouter and peer-scoring cross-function audit.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Networking/Gossip/Scoring.lean",
+        "title": "EthLib Networking.Gossip.Router, Score, and Scoring at pinned Wave 2 commit 102cfcdc",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the top-level ScoredRouter.receiveRpc, ScoredRouter.publish, ScoredRouter.heartbeat, and ScoreState.apply transitions proved to violate GossipSub v1.0/v1.1 mesh membership and IWANT promise semantics.",
+        "priority_evidence": "Pinned Wave 2 EthLib revision 102cfcdca98a8fd0979a0ca5d354147007f1ec96 named in the track policy."
+      },
+      {
+        "reference": "https://github.com/libp2p/specs/blob/dbb98ec63ed3e371e56151dfea694319ab65ed87/pubsub/gossipsub/gossipsub-v1.1.md#spam-protection-measures",
+        "title": "libp2p GossipSub v1.0 and v1.1 Specifications",
+        "authors": [
+          "libp2p specification contributors"
+        ],
+        "relationship": "Normative topic membership, GRAFT/PRUNE, P3 mesh delivery deficit, and IWANT promise P7 specifications cited directly in EthLib/Networking/Gossip/Router.lean and Scoring.lean.",
+        "priority_evidence": "Normative libp2p GossipSub v1.0/v1.1 citations embedded in EthLib/Networking/Gossip/Router.lean:32-45 and Scoring.lean:17-21."
+      }
+    ],
+    "discovery_basis": "Stateful cross-function audit of EthLib/Networking/Gossip/Router.lean and EthLib/Networking/Gossip/Scoring.lean against libp2p GossipSub v1.0/v1.1 mesh membership and IWANT promise invariants at Wave 2 pin EthLib@102cfcdc."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-gossipsub-unsubscribed-mesh-graft-promise-defects.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-gossipsub-unsubscribed-mesh-graft-promise-defects.json --lean on Wave 2 Policy v7 (EthLib@102cfcdc). Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (1.50s, 0 self-defs, baselineOnlyStatement: true, ethlibLint: true, 19,523 B canonical statement, 28,100 B bundle, bundle_hash c27fb601b7ff992ff3ddd1ca7dfcb5d6b484a90383531ef27ccd5c571d37842c, statement_hash 16114e46221aed51752c005edc963770b8314e15e45a63fb1ccfdeb7abd6e646, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (70 EthLib target decls, 0/1 parts fallen), and all 6 independent kernel checkers (leanchecker 6.99s, leanchecker-paranoid 8.07s, lean4lean 9.67s, nanoda_bin 2.29s, con-leche --jobs=2 7.12s, con-ron --jobs=2 8.68s; total 101.49s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Identified and formally proved three cross-function stateful defects in EthLib.Networking.Gossip.Router and Scoring at pinned Wave 2 EthLib@102cfcdc: unsubscribed mesh peer retention with continued forwarding and false P3 penalty, unsubscribed GRAFT admission into mesh[t], and IWANT promise non-fulfillment causing false P7 penalty after local ScoredRouter.publish and timely .duplicate delivery."
+  },
+  "limitations": "Proves the three ScoredRouter defects universally over arbitrary messages m on topic t and arbitrary msgId functions under valid Ethereum GossipSub parameters (gossipsubParameters 12000 32) and valid scoring/client/selection choices at pinned Wave 2 EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96. Does not alter upstream EthLib code."
+}
