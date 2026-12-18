@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "counterexample",
+  "title": "EthLib eth/69+ BlockBodies EIP-8141 frame transaction gas-limit bypass in Execution.Network.Bodies.checkBody and checkGasLimits",
+  "claim": "Over pinned Wave 2 ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96 (EthLib.Execution.Network.Bodies and EthLib.Execution.Transactions.FrameInclusion), theorem Eip8141NetworkDefects.result (0 self-defs, baselineOnlyStatement: true, 14,158 B canonical statement, 26,538 B bundle <= 32,768 B, ethlibLint: true, axioms [Classical.choice, Quot.sound, propext]) proves a structural cross-function validation bypass in EthLib's devp2p eth BlockBodies checker on Hegota EIP-8141 frame transactions: checkGasLimits (Bodies.lean:112-127, invoked by checkTransactions and checkBody) decodes every body transaction via decodeBodyTransaction fork item (which decodes type-0x06 EIP-8141 frame transactions into Transaction.frame from Fork.hegota onward) and then checks tx.gas.toNat <= header.gasLimit, where Transaction.gas (.frame _) = 0 (Validity.lean:68). Consequently, the per-transaction block gas limit bound (BodyError.gasLimitAboveBlock) is silently bypassed on every EIP-8141 frame transaction across both EIP-8037 gas dimensions. The theorem establishes three conjuncts: (1) Universal checkGasLimits bypass: for every fork >= Fork.hegota, every header : Header fork regardless of header.gasLimit, and every decoded EIP-8141 frame transaction item (decodeBodyTransaction fork item = .ok (.frame ftx)), checkGasLimits header (.list [item]) = .ok (). (2) End-to-end execution-gas bypass witness on full Keccak-256 checkBody with legacy rejection contrast: on a Hegota block with header.gasLimit = 10,000,000, a statically valid EIP-8141 frame transaction (checkFrameTransaction .hegota 1 ftx = .ok v, passing EIP-7825's 2^24 cap) with frame execution gas 15,000,000 satisfies headerF.gasLimit < (frameReservations v ftx).1 = 15,012,475 and is rejected by checkFrameInclusion with .error (.gasAllowanceExceeded 15,012,475 10,000,000), yet full checkBody headerF bodyF (with round-tripping RLP encoding and real Keccak-256 transactionsRoot, withdrawalsRoot, and ommersHash) returns .ok (); by contrast, an equivalent legacy transaction with identical gas limit 15,000,000 in the same header.gasLimit = 10,000,000 block is rejected by checkBody with .error (.gasLimitAboveBlock 0 15,000,000 10,000,000). (3) End-to-end state-gas bypass witness on full Keccak-256 checkBody above a 30,000,000 block gas limit: a statically valid EIP-8141 frame transaction (checkFrameTransaction .hegota 1 ftx = .ok v, passing EIP-7825 since state gas is exempt from the 2^24 cap) with frame state gas 40,000,000 > header.gasLimit = 30,000,000 is rejected by checkFrameInclusion with .error (.gasAllowanceExceeded 40,000,000 30,000,000), yet full checkBody header body returns .ok (). EthLib's own checkBody_gasLimit_le and stateTransition_txGas_le missed this defect because they state tx.gas.toNat <= header.gasLimit using the neutral-zero Transaction.gas accessor.",
+  "novelty": "Audited merged records and open PRs on MuncleUscles/pq-evm-blueprints and upstream ethereum/EthLib through Wave 2 pin 102cfcdc on 2026-12-18. Prior EIP-8141 defect PRs #1344 and #3491 target Execution.Rpc (submission, tracing, and EIP-4444 observers), and no open or merged PR or upstream EthLib PR/issue covers this devp2p Execution.Network.Bodies checkBody/checkGasLimits bypass. The proof establishes both the universal checkGasLimits bypass across all Hegota+ forks/headers and concrete end-to-end full-Keccak-256 checkBody witnesses across both EIP-8037 execution and state gas dimensions, paired directly with checkFrameInclusion rejections and a legacy checkBody rejection contrast.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Execution/Network/Bodies.lean",
+      "relationship": "Defines checkGasLimits (lines 112-127), checkTransactions, and checkBody, which decode type-0x06 frame transactions via decodeBodyTransaction and check tx.gas.toNat <= header.gasLimit."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Execution/Transactions/Validity.lean",
+      "relationship": "Defines Transaction.gas (.frame _) = 0 (lines 62-68) with the explicit invariant that callers reading Transaction.gas must first dispatch frame transactions to EIP-8141 rules."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Execution/Transactions/FrameInclusion.lean",
+      "relationship": "Defines frameReservations and checkFrameInclusion, which enforce header.gasLimit against both EIP-8141 execution and EIP-8037 state gas reservations."
+    },
+    {
+      "reference": "https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/execution/eth.md#block-encoding-and-validity",
+      "relationship": "Normative devp2p eth protocol Block Encoding and Validity rule requiring each body transaction's gas limit to not exceed the block header gas limit."
+    },
+    {
+      "reference": "https://github.com/ethereum/EIPs/blob/4ac9c0fd0002975c199cfdecc49f9c025d036bd6/EIPS/eip-8141.md#block-level-gas-accounting",
+      "relationship": "Normative EIP-8141 specification defining frame transaction execution and state gas reservations against the block gas limit."
+    }
+  ],
+  "research_direction": "EthLib devp2p eth protocol and EIP-8141 frame-transaction cross-function integration audit.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Execution/Network/Bodies.lean",
+        "title": "EthLib Execution.Network.Bodies and Transactions.FrameInclusion at pinned Wave 2 commit 102cfcdc",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the top-level checkBody, checkGasLimits, checkFrameTransaction, and checkFrameInclusion entrypoints proved to diverge on Hegota EIP-8141 frame transactions.",
+        "priority_evidence": "Pinned Wave 2 EthLib revision 102cfcdca98a8fd0979a0ca5d354147007f1ec96 named in the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/execution/eth.md#block-encoding-and-validity",
+        "title": "Ethereum devp2p eth protocol and EIP-8141 / EIP-8037 specifications",
+        "authors": [
+          "Ethereum specification contributors"
+        ],
+        "relationship": "Normative block body validation and EIP-8141 gas-reservation specifications violated by Bodies.checkGasLimits and Bodies.checkBody.",
+        "priority_evidence": "Normative devp2p and EIP-8141 citations referenced directly in EthLib/Execution/Network/Bodies.lean and EthLib/Execution/Transactions/FrameInclusion.lean."
+      }
+    ],
+    "discovery_basis": "Systematic cross-function audit of Transaction.gas neutral-zero call sites across EthLib/Execution/Network/*.lean against EIP-8141 frame transaction decoding and FrameInclusion at Wave 2 pin EthLib@102cfcdc."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-eip8141-network-bodies-gas-bypass-defect.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-eip8141-network-bodies-gas-bypass-defect.json --lean on Wave 2 Policy v7 (EthLib@102cfcdc). Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (1.18s, 0 self-defs, baselineOnlyStatement: true, ethlibLint: true, 14,158 B canonical statement, 26,538 B bundle, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (38 EthLib target decls, 0/3 parts fallen), and all 6 independent kernel checkers (leanchecker 10.18s, leanchecker-paranoid 12.21s, lean4lean 14.87s, nanoda_bin 45.81s, con-leche --jobs=2 12.39s, con-ron --jobs=2 16.21s; total 180.62s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Identified and formally proved the EthLib Execution.Network.Bodies checkGasLimits / checkBody gas-limit bypass on Hegota EIP-8141 frame transactions at pinned Wave 2 EthLib@102cfcdc across universal checkGasLimits acceptance and concrete full-Keccak-256 checkBody witnesses exceeding header.gasLimit in both EIP-8037 execution and state gas dimensions, with checkFrameInclusion rejections and a legacy checkBody gasLimitAboveBlock contrast."
+  },
+  "limitations": "Proves the Execution.Network.Bodies checkGasLimits / checkBody gas-limit bypass on Hegota EIP-8141 frame transactions at pinned Wave 2 EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96. A companion EIP-8141 defect in Execution.Network.Pool.admitToPool (universal rejection of valid Hegota frame transactions via checkTransaction -> recoverSender with TransactionError.invalidSignature) was also observed during audit but omitted from this formal bundle because admitToPool transitively references EthLib.Cryptography.Secp256k1.Montgomery.scanProductDiff_spec, which currently exhausts con-leche/con-ron whnfCore fuel."
+}
