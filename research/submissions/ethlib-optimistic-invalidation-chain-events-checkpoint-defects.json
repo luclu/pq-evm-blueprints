@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "counterexample",
+  "title": "EthLib optimistic invalidation crashes chainEvents and leaves stale unrealized checkpoints that finalize invalid blocks and brick getHead",
+  "claim": "Over pinned Wave 2 ethereum/EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96 (EthLib.Consensus.BeaconApi.ChainEvents and EthLib.Consensus.ForkChoice.Optimistic/Handlers), theorem EthLibOptimisticInvalidationDefects.optimistic_invalidation_chain_events_and_checkpoint_defects (0 self-defs, baselineOnlyStatement: true, 15,854 B canonical statement < 20,000 B, 31,409 B bundle <= 32,768 B, ethlibLint: true, axioms [Classical.choice, Quot.sound, propext]) proves two coupled optimistic-sync invalidation defects on a single concrete Fusaka minimal-preset fork-choice store where anchor block G (slot 0, payload hash hashG) has optimistic descendants B1 (slot 8, epoch 1, parent G) and B2 (slot 16, epoch 2, parent B1), realized checkpoints are justified = finalized = (0, rootG), unrealized checkpoints are unrealizedFinalized = (1, rootB1) and unrealizedJustified = (2, rootB2), and Store.getHead returns .ok (rootB2, .pending). When the execution layer rejects a child block triggerBlock with latestValidHash = some hashG, Store.onInvalidPayload succeeds (.ok after), purges {rootB1, rootB2} back to anchor rootG, keeps realized checkpoints at (0, rootG), and cleanly recovers Store.getHead to .ok (rootG, .pending) with headChanged = true and headEvent succeeding (.ok headEvt). (1) Beacon API chain-event crash (ChainEvents.lean:244, 250): despite both stores having valid heads and rootG being the common ancestor in both stores (after.isAncestor .fusaka (rootG, .pending) (rootG, .pending) = .ok true), BeaconApi.chainEvents crashes with .error (.forkChoice (.unknownBlock rootB2)) and BeaconApi.commonAncestorSlot crashes with .error (.unknownBlock rootB2) because both query oldHead.root in after rather than before, dropping both the head_v2 event and the chain_reorg event on every invalidated-head reorg. (2) Stale unrealized checkpoints bricking fork choice and finalizing invalidated blocks (Optimistic.lean:112, 220 and Handlers.lean:367): Store.removeBlocks leaves unrealizedFinalizedCheckpoint = (1, rootB1) and unrealizedJustifiedCheckpoint = (2, rootB2) pointing at the removed invalid blocks; on the very next epoch-boundary tick (slot 23 -> slot 24), Store.onTickPerSlot succeeds (.ok afterTick) and promotes the removed EL-invalidated blocks to finalizedCheckpoint = (1, rootB1) and justifiedCheckpoint = (2, rootB2) (both absent from afterTick.blocks), causing afterTick.getHead to permanently fail with .error (.unknownBlock rootB2).",
+  "novelty": "Audited merged records and open PRs on MuncleUscles/pq-evm-blueprints (including #1930, #2025, #2617, #2843, #4080) and upstream ethereum/EthLib through Wave 2 pin 102cfcdc on 2026-12-19. Prior PRs prove non-wrapping reorg depth assuming oldHead remains in after (#1930), classify chain-event exports (#2617) or removeBlocks field preservation (#2843), or verify root-by-root bootstrap answers (#4080). None exhibit an existential counterexample proving that Store.onInvalidPayload causes BeaconApi.chainEvents and commonAncestorSlot to crash with unknownBlock on invalidated-head reorgs and leaves stale unrealized checkpoints that Store.onTickPerSlot promotes into finalized/justified checkpoints, permanently bricking Store.getHead.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/BeaconApi/ChainEvents.lean",
+      "relationship": "Defines chainEvents (lines 234-268) and commonAncestorSlot (lines 178-186), which call after.isAncestor and commonAncestorSlot on after with oldHead.root, crashing with unknownBlock whenever Store.onInvalidPayload removes oldHead."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/ForkChoice/Optimistic.lean",
+      "relationship": "Defines Store.removeBlocks (lines 112-127), Store.removeDescendants (lines 132-139), and Store.onInvalidPayload (lines 220-250), which remove invalid blocks and their unrealizedJustifications entries without rolling back store.unrealizedJustifiedCheckpoint or store.unrealizedFinalizedCheckpoint."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/ForkChoice/Handlers.lean",
+      "relationship": "Defines Store.onTickPerSlot (lines 367-380) and Store.updateCheckpoints (lines 332-337), which unconditionally promote store.unrealizedJustifiedCheckpoint and store.unrealizedFinalizedCheckpoint to justifiedCheckpoint and finalizedCheckpoint at the start of the next epoch."
+    },
+    {
+      "reference": "https://github.com/ethereum/beacon-APIs/blob/2178c8426a92d514d179a8c5ef7e00e948da3a50/apis/eventstream/index.yaml",
+      "relationship": "Beacon API eventstream specification requiring head_v2 and chain_reorg events whenever fork choice selects a new head that does not descend from the previous head."
+    }
+  ],
+  "research_direction": "EthLib optimistic-sync invalidation audit across ForkChoice.Optimistic, ForkChoice.Handlers, and BeaconApi.ChainEvents.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/BeaconApi/ChainEvents.lean",
+        "title": "EthLib Consensus.BeaconApi.ChainEvents at pinned Wave 2 commit 102cfcdc",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines chainEvents and commonAncestorSlot whose invalidated-head crash is proved here.",
+        "priority_evidence": "Pinned Wave 2 EthLib revision 102cfcdca98a8fd0979a0ca5d354147007f1ec96 named in the track policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/102cfcdca98a8fd0979a0ca5d354147007f1ec96/EthLib/Consensus/ForkChoice/Optimistic.lean",
+        "title": "EthLib Consensus.ForkChoice.Optimistic at pinned Wave 2 commit 102cfcdc",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines Store.removeBlocks and Store.onInvalidPayload whose stale unrealized checkpoint retention is proved here.",
+        "priority_evidence": "Pinned Wave 2 EthLib revision 102cfcdca98a8fd0979a0ca5d354147007f1ec96 named in the track policy."
+      }
+    ],
+    "discovery_basis": "Control-flow and cross-module state-invariant audit of EthLib/Consensus/BeaconApi/ChainEvents.lean, EthLib/Consensus/ForkChoice/Optimistic.lean, and EthLib/Consensus/ForkChoice/Handlers.lean at Wave 2 pin EthLib@102cfcdc."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ethlib-optimistic-invalidation-chain-events-checkpoint-defects.json",
+    "reproduce": "Run pnp check research/submissions/ethlib-optimistic-invalidation-chain-events-checkpoint-defects.json --lean on Wave 2 Policy v7 (EthLib@102cfcdc). Locally verified with Lean 4.36.0 --trust=0 -DwarningAsError=true (23.45s, 0 self-defs, baselineOnlyStatement: true, ethlibLint: true, 15,854 B canonical statement, 31,409 B bundle, bundle_hash 046928251900c41a72e16f9c34713f9948fa1c6eb24893a6aab45d45447ef7e9, statement_hash fcc24934f4ed40dfe77efa6866f7ac70b30093f3e1291be0ca20647762ae6e68, axioms [Classical.choice, Quot.sound, propext]), IntakeProbe (38 EthLib target decls, 0/1 parts fallen), and all 6 independent kernel checkers (leanchecker 38.29s, leanchecker-paranoid 49.90s, lean4lean 47.74s, nanoda_bin 11.70s, con-leche --jobs=2 36.61s, con-ron --jobs=2 46.18s; total 341.36s)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "antigravity"
+    },
+    "contributions": "Identified and formally proved the coupled optimistic-sync invalidation defects in EthLib.Consensus.BeaconApi.ChainEvents (unknownBlock crash on invalidated-head reorg dropping head_v2 and chain_reorg events) and EthLib.Consensus.ForkChoice.Optimistic/Handlers (stale unrealized checkpoints promoted on epoch tick, finalizing invalidated blocks and permanently bricking Store.getHead) at pinned Wave 2 EthLib@102cfcdc across all six independent kernels."
+  },
+  "limitations": "Proves both defects on Preset.minimal and Config.minimal (with ALTAIR..FULU_FORK_EPOCH = 0, GLOAS_FORK_EPOCH = FAR_FUTURE_EPOCH) at Fork.fusaka on a three-block optimistic chain invalidated via Store.onInvalidPayload triggerBlock (some latestValidHash) at pinned Wave 2 EthLib@102cfcdca98a8fd0979a0ca5d354147007f1ec96. Does not modify upstream EthLib code."
+}
