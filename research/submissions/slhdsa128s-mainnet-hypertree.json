@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Mainnet spotlight: SLHDSA128s.hex 16,517-byte deployed bytecode executes the full 7-layer FIPS 205 WOTS+ and XMSS hypertree with exact accept/revert root check",
+  "claim": "Over pinned EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb, SlhDsa128sHypertree.result verifies the exact 16,517-byte runtime bytecode of src/slhdsa/geas/SLHDSA128s.hex (Ethereum mainnet 0x404425e154b6e2ad9502a1bb03df2e27d12313de; raw bytecode SHA-256 dc9592ebb1bc6a267ee04ed46b363362a6f64dc90ee1595a9085a6bfe392e6e4; hex file SHA-256 4e3baeb27c5f6f3e4e48d653ce2415abb459016815830aff6fa6936cb420c45d) in nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff. For every fork >= Shapella, arbitrary TransactionState, Substate, Evm frame with evm.code = SLHDSA128s.hex and validJumpDestinations, SHA-256 precompile at 0x02 (non-delegated on Pectra+ and warm in accessedAddresses), call depth < 1024, 16-byte FORS root fpk stored at memory offset 87, tree < 2^54, leaf < 512, memory.size >= 2240, returnData.size = 32, gas in [1130000, 2^256), entry at hypertree loop PC 6759 with the expected 12-word stack and pre-initialized PK.seed/ADRS memory templates (offsets 1, 119, and 775 + 134*k for k in 1..9), executing EthLib.Execution.Evm.runFrame to termination halts (res.running = false) and satisfies full soundness and completeness against the FIPS 205 SLH-DSA-SHA2-128s 7-layer hypertree root htR computed from (fpk, tree, leaf) and calldata sig[2960..7888): if htR = PK.root (cd[16..32)), res.error = none and res.output = 0x00^31 || 0x01; if htR != PK.root, res.error = some .revert and res.output = 0x00^32. Across all 7 layers (ly = 0..6), this covers SWAR 32-nibble extraction, branchless WOTS+ checksum cs = sum(15 - d_i) and 3-nibble packing, all 35 unrolled 16-rung WOTS+ hash chains (adrs type 0, PCs 7002..16086), WOTS+ public-key compression T_35 (adrs type 1), all 9 XMSS Merkle tree authentication path levels per layer (adrs type 2, 63 Merkle climbs total), layer index updates (tree >>> 9, tree % 512), and the final 16-byte PK.root comparison and halt/revert dispatch.",
+  "novelty": "First kernel-verified theorem over the complete 16,517-byte Ethereum mainnet SLHDSA128s.hex runtime bytecode (0x404425e154b6e2ad9502a1bb03df2e27d12313de) proving functional equivalence, soundness, and completeness of the entire 7-layer FIPS 205 SLH-DSA-SHA2-128s WOTS+ and XMSS hypertree verifier plus final accept/revert decision in EthLib.Execution.Evm.runFrame (0 self-defs, baseline-only, 19,270 B canonical statement). Prior SLHDSA128s PRs verified only the 14-byte value/length entry guard (#6942), the first 240-byte H_msg index derivation (#6989), and the positive-only final 9-level Merkle path without WOTS+ or multi-layer iteration (#7023). This theorem closes the core 9,758-byte hypertree engine (PCs 6759..16517): all 7 hypertree layers, SWAR nibble-sum WOTS+ checksum (mod 255), all 35 unrolled WOTS+ chain ladders (up to 15 SHA-256 precompile calls each), 35-node T_35 compression, 63 XMSS Merkle authentication steps, and both accept (htR = PK.root -> word 1) and revert (htR != PK.root -> word 0) exits, providing a reusable brick for composing with the prefix/FORS phase.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7023",
+      "relationship": "Verifies only the positive-path final 9-level Merkle climb (from prepared WOTS endpoints on the final layer to RETURN 1) without WOTS+ chains, WOTS+ checksum, multi-layer iteration, or revert soundness. This contribution verifies the entire 7-layer WOTS+ and XMSS hypertree (PC 6759..16517) across all 7 layers, all 35 WOTS+ chains per layer, all 63 Merkle climbs, and both accept (htR = PK.root) and revert (htR != PK.root) paths over the exact 16,517-byte mainnet SLHDSA128s.hex bytecode."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6989",
+      "relationship": "Verifies the first 240 bytes of SLHDSA128s.hex (H_msg digest to 14 FORS indices, tree, and leaf). This contribution verifies the full 7-layer hypertree and final root check from PC 6759 to halt."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6942",
+      "relationship": "Verifies the 14-byte CALLVALUE / CALLDATASIZE < 7888 entry guard of SLHDSA128s.hex. This contribution verifies the entire 7-layer FIPS 205 WOTS+ and XMSS hypertree and final accept/revert decision."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/7163",
+      "relationship": "Verifies the 1,801-byte SHRINCS.hex verifier end-to-end. This contribution targets the 16,517-byte Ethereum mainnet contract SLHDSA128s.hex (0x404425e154b6e2ad9502a1bb03df2e27d12313de), which unrolls all 14 FORS trees and all 35 16-rung WOTS+ chain ladders."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6914",
+      "relationship": "Establishes the nconsigny/evm-pq-verifiers@1329b29 mainnet verification spotlight including mainnet SLHDSA128s."
+    },
+    {
+      "reference": "NIST FIPS 205 (Stateless Hash-Based Digital Signature Standard, SLH-DSA-SHA2-128s, Algorithms 6-13 and 24)",
+      "relationship": "Provides the normative specification of WOTS+ verification (w=16, len=35), XMSS tree verification (h'=9), and 7-layer hypertree verification (h=63, d=7, n=16, compressed 22-byte ADRS^c with SHA-256) against which SLHDSA128s.hex is proved equivalent."
+    }
+  ],
+  "research_direction": "IV-H Mainnet Spotlight: full 7-layer FIPS 205 WOTS+ and XMSS hypertree verification of Ethereum mainnet SLHDSA128s.hex in EthLib.Execution.Evm.runFrame",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "title": "SLHDSA128s.hex mainnet runtime bytecode and geas assembly source",
+        "authors": [
+          "nconsigny/evm-pq-verifiers contributors"
+        ],
+        "reference": "https://github.com/nconsigny/evm-pq-verifiers/blob/1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff/src/slhdsa/geas/SLHDSA128s.hex",
+        "relationship": "The 16,517-byte code expression in SlhDsa128sHypertree.result matches src/slhdsa/geas/SLHDSA128s.hex byte-for-byte (raw bytecode SHA-256 dc9592ebb1bc6a267ee04ed46b363362a6f64dc90ee1595a9085a6bfe392e6e4; hex file SHA-256 4e3baeb27c5f6f3e4e48d653ce2415abb459016815830aff6fa6936cb420c45d).",
+        "priority_evidence": "Checked all open and merged PRs on MuncleUscles/pq-evm-blueprints: #6942 covers only entry value/length guards, #6989 covers only the first 240 bytes (H_msg index extraction), and #7023 covers only the final 9-level Merkle path positive return. No prior PR verifies WOTS+ chains, SWAR checksum, all 7 hypertree layers, or revert soundness of mainnet SLHDSA128s.hex."
+      }
+    ],
+    "discovery_basis": "Formal EVM bytecode verification of Ethereum mainnet src/slhdsa/geas/SLHDSA128s.hex (nconsigny/evm-pq-verifiers@1329b29e7bb8516b7821fa4ab6043696b4d321e76a5bb60c354fb9800a017fff) over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb using EthLib.Execution.Evm.Logic.{Rules,Stack,Copy,Region,Message,Route,Precompile,Call}."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/slhdsa128s-mainnet-hypertree.json",
+    "reproduce": "pnp preflight PR_NUMBER --wait (Lean 4.36.0, Policy v7, ethlibLint: true, 6 independent kernels). Theorem SlhDsa128sHypertree.result over EthLib@ffee2219818fbdc0d74e95989ac0fa97f3c796eb; bundle 253,668 B (source 249,658 B); candidate.ndjson 146,559,379 B; formal_statement 19,270 B (0 self-defs, baseline-only); IntakeProbe 0/1 fallen (EthLib: 51, Init: 71, Std: 2); statement_hash 81724a3f9517f74c069665d60813f244374c8baed371743a023d6db53fca3905; bundle_hash 49d1343b9449fa3077a3bed68c982e108ec46b6b13f1915e13a782c56372a890; axioms propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x24703E5E21a479DEbc4897e0B86DAcc1dA34182f",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Formalized the symbolic EVM execution engine and SHA-256 precompile STATICCALL rules, exact 16,517-byte SLHDSA128s.hex code reconstruction and section slice proofs, SWAR 32-nibble extraction and mod-255 WOTS+ checksum proofs, all 35 unrolled 16-rung WOTS+ chain ladders (chains 0..31, 32, 33, 34), T_35 WOTS+ public-key compression, 9-level XMSS Merkle climb, 7-layer hypertree induction, final PK.root equality accept/revert dispatch, and full Policy v7 / 6-kernel verification."
+  },
+  "limitations": "Verifies execution from the hypertree loop entry PC 6759 to frame termination (PCs 6759..16517) rather than from PC 0 (entry/H_msg/14-tree FORS phase); the precondition matches the exact post-FORS frame state (memory templates, 12-word stack, warm precompile 0x02, returnData.size = 32, memory.size >= 2240) so a follow-up brick composition can close end-to-end processMessage verification within the 250 KB per-bundle source limit. Assumes fork >= Shapella (PUSH0), standard non-delegated SHA-256 precompile at 0x02, call depth < 1024, and conservative sufficient gas >= 1,130,000 (< 2^256) covering worst-case 7-layer WOTS+ chains and XMSS climbs; tighter per-signature gas thresholds below 1,130,000 are not characterized here."
+}
